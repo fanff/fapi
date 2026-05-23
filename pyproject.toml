@@ -8,10 +8,10 @@ readme = "README.md"
 [tool.poetry.dependencies]
 python = "^3.10.0"
 python-dotenv = "^1.0.0"
-fastapi = "^0.104.0"
+fastapi = "^0.115.0"
 openai-whisper = "^20230918"
 uvicorn = "^0.23.2"
-vastai-helper = {git = "https://github.com/fanff/vastai-helper.git"}
+vastai = "^1.0.0"
 
 [build-system]
 requires = ["poetry-core"]
