@@ -1,19 +1,13 @@
-# assuming here I am on a pytorch docker image
-mkdir -p /workspace; env | grep _ >> /etc/environment; touch ~/.no_auto_tmux; sleep 1;
+# Bootstrap Fapi on a Vast.ai instance (PyTorch Docker image).
+set -euo pipefail
 
-# conda init bash
-. /opt/conda/etc/profile.d/conda.sh
+REPO_DIR="${REPO_DIR:-/workspace/fapi}"
+cd "$REPO_DIR"
 
-conda activate base
-conda create -n fapi python=3.10 -y
-conda activate fapi
+if ! command -v uv >/dev/null 2>&1; then
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$PATH"
+fi
 
-pip install git+https://github.com/fanff/fapi.git
-cd fapi
-
-pip install python-dotenv
-pip install fastapi 
-pip install openai-whisper
-pip install uvicorn
-
-uvicorn fapi:app
+uv sync
+exec uv run uvicorn fapi.app:app --host 0.0.0.0 --port 8060
