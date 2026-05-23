@@ -1,5 +1,0 @@
-python-dotenv
-fastapi
-openai-whisper
-uvicorn
-vastai>=1.0.0

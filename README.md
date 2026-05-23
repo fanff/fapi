@@ -2,6 +2,19 @@
 
 A small [FastAPI](https://fastapi.tiangolo.com/) service that transcribes audio to text using [OpenAI Whisper](https://github.com/openai/whisper). It is intended for local development or GPU hosts (for example [Vast.ai](https://vast.ai/); see `vastai_wisper.sh`).
 
+## Project layout
+
+```
+.
+├── fapi/              # Application package
+│   ├── app.py         # FastAPI app and routes
+│   └── __init__.py
+├── vast_launch.py     # Vast.ai instance helper CLI
+├── logging.conf
+├── pyproject.toml
+└── uv.lock
+```
+
 ## Features
 
 - HTTP API for speech-to-text via Whisper
@@ -11,26 +24,22 @@ A small [FastAPI](https://fastapi.tiangolo.com/) service that transcribes audio 
 
 ## Requirements
 
-- Python 3.10+
-- [Poetry](https://python-poetry.org/) (recommended) or `pip` with `requirements.txt`
+- Python **3.10** or **3.11** (3.12 is not supported by Whisper’s `numba` dependency)
+- [uv](https://docs.astral.sh/uv/) for dependency management
 
 ## Installation
 
-### With Poetry
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
 
 ```bash
-poetry install
+uv sync
 ```
 
-### With pip
-
-```bash
-pip install -r requirements.txt
-```
+This creates a `.venv` and installs the `fapi` package in editable mode.
 
 ## Configuration
 
-Set these environment variables (for example in a `.env` file; the app loads them via `python-dotenv`):
+Set these environment variables in a `.env` file at the repository root (loaded automatically):
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -42,11 +51,13 @@ Larger models are more accurate but slower and need more memory (and often a GPU
 
 ## Running the application
 
-Start the server on port **8060** (matches the CORS origins in `fapi.py`):
+Start the server on port **8060** (matches the CORS origins in `fapi/app.py`):
 
 ```bash
-uvicorn fapi:app --host 0.0.0.0 --port 8060
+uv run uvicorn fapi.app:app --host 0.0.0.0 --port 8060
 ```
+
+Run from the **repository root** so `logging.conf`, `.env`, and sample audio paths resolve correctly.
 
 Then open [http://localhost:8060](http://localhost:8060) in your browser, or call the API endpoints below.
 
@@ -58,7 +69,7 @@ Interactive API docs: [http://localhost:8060/docs](http://localhost:8060/docs) (
 |--------|------|-------------|
 | `GET` | `/` | Health check; lists Whisper models available on the system and models currently loaded in cache |
 | `POST` | `/txt` | Transcribe audio: body is form-urlencoded with a `g` field containing base64-encoded audio; writes `to_text.wav`, runs Whisper, returns transcription and timing fields |
-| `GET` | `/sample` | Decode a bundled `record.wav` (useful for smoke tests) |
+| `GET` | `/sample` | Decode `record.wav` at the repo root (smoke test) |
 | `POST` | `/test_decoding` | Decode the request body only (no Whisper); for debugging the base64 pipeline |
 
 ### `POST /txt` request format
@@ -71,7 +82,7 @@ Successful responses include `txt` (transcribed text) and duration fields (`dur`
 
 ## Deployment on Vast.ai
 
-This project uses the official **[vastai](https://pypi.org/project/vastai/)** Python SDK (`^1.0`) instead of the legacy `vastai-helper` package.
+This project uses the official **[vastai](https://pypi.org/project/vastai/)** Python SDK (`>=1.0`).
 
 ### API key
 
@@ -85,30 +96,31 @@ The SDK also reads `~/.vast_api_key` if the variable is unset.
 
 ### Helper CLI (`vast_launch.py`)
 
-After `poetry install` or `pip install -r requirements.txt`:
+After `uv sync`:
 
 ```bash
 # Cheapest matching offers
-python vast_launch.py search --query "gpu_name=RTX_3090 num_gpus=1 rentable=True" --order dph
+uv run python vast_launch.py search --query "gpu_name=RTX_3090 num_gpus=1 rentable=True" --order dph
 
 # Launch an instance (runs vastai_wisper.sh on start)
-python vast_launch.py launch --gpu RTX_3090 --num-gpus 1
+uv run python vast_launch.py launch --gpu RTX_3090 --num-gpus 1
 
 # List your instances
-python vast_launch.py instances
+uv run python vast_launch.py instances
 ```
 
-`launch` defaults to a PyTorch CUDA image and an on-start command that runs `vastai_wisper.sh` on the instance. Override with `--image`, `--onstart`, and `--disk` as needed.
+`launch` defaults to a PyTorch CUDA image and an on-start command that clones the repo and runs `vastai_wisper.sh`. Override with `--image`, `--onstart`, and `--disk` as needed.
 
 ### On-instance bootstrap
 
-`vastai_wisper.sh` runs **inside** the rented machine: it creates a conda env, installs dependencies (including `vastai`), and starts the API on port **8060**. Adjust paths and install source for your layout.
+`vastai_wisper.sh` runs **inside** the rented machine: it installs `uv` if needed, runs `uv sync`, and starts the API on port **8060**. Set `REPO_DIR` to the clone path (default `/workspace/fapi`).
 
 SDK reference: [Vast.ai Python SDK](https://docs.vast.ai/sdk/python/reference/vastai).
 
 ## Built with
 
 - [Python](https://www.python.org/)
+- [uv](https://docs.astral.sh/uv/)
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [OpenAI Whisper](https://github.com/openai/whisper) (`openai-whisper`)
 - [Uvicorn](https://www.uvicorn.org/)

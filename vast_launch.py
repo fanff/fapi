@@ -6,13 +6,16 @@ import json
 import os
 import sys
 
+from pathlib import Path
+
 import dotenv
 from vastai import VastAI
 
-dotenv.load_dotenv()
+ROOT = Path(__file__).resolve().parent
+dotenv.load_dotenv(ROOT / ".env")
 
 DEFAULT_IMAGE = "pytorch/pytorch:2.1.0-cuda12.1-cudnn8-runtime"
-DEFAULT_ONSTART = "bash -c 'cd /workspace && bash vastai_wisper.sh'"
+DEFAULT_ONSTART = "bash -c 'cd /workspace/fapi && bash vastai_wisper.sh'"
 
 
 def _client() -> VastAI:
