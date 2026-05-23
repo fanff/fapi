@@ -11,9 +11,6 @@ conda activate fapi
 pip install git+https://github.com/fanff/fapi.git
 cd fapi
 
-pip install python-dotenv
-pip install fastapi 
-pip install openai-whisper
-pip install uvicorn
+pip install python-dotenv fastapi openai-whisper uvicorn "vastai>=1.0.0"
 
-uvicorn fapi:app
+uvicorn fapi:app --host 0.0.0.0 --port 8060
